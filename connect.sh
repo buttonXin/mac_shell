@@ -11,13 +11,17 @@ timeout() {
 
 
 func(){
-    adb -d tcpip 5555
+    # adb -d tcpip 5555
     adb disconnect
 }
 echo "wait connect "
 
 #  这里需要sleep 4秒, 时间太短, func里的方法执行时,会导致下面的链接失败.
-func & sleep 4
+func & sleep 3
+
+adb -d tcpip 5555
+
+sleep 2
 
 adb -d shell ifconfig 
 

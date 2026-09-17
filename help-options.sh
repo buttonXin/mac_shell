@@ -51,15 +51,18 @@ func_help_desc(){
 	iall	:执行安装一堆apk
 	shell	:执行 adb shell 脚本 如 input text/keyevent  ....
 	l 	:执行 laogao_logcat.sh 脚本,读取设备里的logcat并生成文件
+	log	:执行adb logcat | grep -E 'keyword1|keyword2'
 	n 	:打开一个新的 Terminal 窗口
 	ncm	:打开眼镜的ncm网卡
 	o or open 	: 打开当前文件所在的文件夹
 	p 	:新开窗口执行 getprop
+	pilot	:单独升级pilot, 拖入文件即可.
 	pid	:获取当前包名的所有进程号
 	r 	:执行 readLog.sh 脚本, 读取Log文件并进行过滤;
 	s 	:执行 scrcpy 脚本,并且可以选择不同的id
 	sdkjson	:将sdk的trace日志push到传入包名的files目录下,传入null则默认到myGlasses的应用中
-	sdkjsonr	:删除传入包名files下的trace文件
+	sdkjsonr:删除传入包名files下的trace文件
+	soc	:单独升级soc, 拖入文件即可.	
 	top	:执行 adb shell top 在新的窗口.
 	v	:version 输入包名查看当前应用的versionCode和versionName
 	wm	:wm size 1920x1080 修改display分辨率, adb shell wm reset -d 158 恢复. 修改其他display:adb shell wm size 3840x1200 -d 158 
@@ -70,13 +73,14 @@ func_help_desc(){
 func_help_desc
 
 mac_check_xreal_glasses(){
-	USB_DEVICES=$(system_profiler SPUSBDataType | grep "Vendor ID")
+	return 0
+	# USB_DEVICES=$(system_profiler SPUSBDataType | grep "Vendor ID")
 
-	if echo "$USB_DEVICES" | grep -q "0x3318"; then
-        return 0  # true (找到设备)
-    else
-        return 1  # false (未找到设备)
-    fi
+	# if echo "$USB_DEVICES" | grep -q "0x3318"; then
+    #     return 0  # true (找到设备)
+    # else
+    #     return 1  # false (未找到设备)
+    # fi
 }
 
 # echo  "输入数字:"    
@@ -102,6 +106,22 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
 
 	if [ "$curNum" == "clear" ]; then
    		clear
+   		continue
+	fi
+
+	if [ "$curNum" == "pilot" ]; then
+		echo "请拖入pilot_file后 回车"
+   		read -e pilot_file
+		chmod +x autoTest
+		autoTest -pilot  $pilot_file
+   		continue
+	fi
+
+	if [ "$curNum" == "soc" ]; then
+		echo "请拖入soc_file后 回车"
+   		read -e soc_file
+		chmod +x autoTest
+		autoTest -soc  $soc_file
    		continue
 	fi
 
@@ -240,6 +260,12 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
    		continue
 	fi	
 
+	if [ "$curNum" == "log" ]; then
+   		read -e logContent 
+   		adb -s "$connect_device" logcat | grep -E  "$logContent"
+   		echo
+   		continue
+	fi	
 
 	if [ "$curNum" == "p" ]; then
    		osascript <<EOF
