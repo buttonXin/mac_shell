@@ -54,17 +54,24 @@ if [ "$WIRELESS_ONLY" -eq 0 ]; then
     func & sleep 3
 
     adb "${ADB_DEV[@]}" tcpip 5555
-
-    sleep 2
 fi
 
-adb "${ADB_DEV[@]}" shell ifconfig
-
+# tcpip 会重启手机上的 adbd, 期间 USB 设备会短暂消失(实测 0.08 秒到数秒不等),
+# 原来固定 sleep 2 撞上慢的那次就会 "no devices found", 改成轮询等设备真的回来.
 # ip="$(adb -d shell "ifconfig wlan0 | grep 192.168  | cut -c9- |
 #  xargs -n1 | grep addr | xargs -n 1 echo | tr 'addr:' ' '")"
 #ip=$(adb -d shell ifconfig wlan0 | awk '/inet addr/{print substr($2,6)}')
 
-ip_str=$(adb "${ADB_DEV[@]}" shell ifconfig | awk '/inet addr/{print substr($2,6)}')
+ifconfig_raw=""
+for _ in $(seq 1 20); do
+    ifconfig_raw=$(adb "${ADB_DEV[@]}" shell ifconfig 2>/dev/null)
+    [ -n "$ifconfig_raw" ] && break
+    sleep 0.5
+done
+
+echo "$ifconfig_raw"
+
+ip_str=$(echo "$ifconfig_raw" | awk '/inet addr/{print substr($2,6)}')
 
 echo "current devices all ip = $ip_str"
 
