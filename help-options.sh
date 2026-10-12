@@ -261,8 +261,14 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
 	fi	
 
 	if [ "$curNum" == "log" ]; then
+		echo " adb logcat | grep -E 'xx1|xx2' , 用 xx1|xx2 进行输入"
    		read -e logContent 
-   		adb -s "$connect_device" logcat | grep -E  "$logContent"
+   		# adb -s "$connect_device" logcat | grep -E  "$logContent"
+   		osascript <<EOF
+tell application "Terminal"	
+		do script "adb -s  $connect_device logcat | grep -E  \"$logContent\""	
+end tell
+EOF
    		echo
    		continue
 	fi	
