@@ -47,6 +47,8 @@ func_help_desc(){
 	-d	:执行 disconnect
 	dglass	:删除当前设备上的MyGlasses应用
 	getlog	:获取眼镜内的log文件
+	getmirror	:获取当前BP的镜像模式.adb shell getprop persist.sys.mirror_enable
+	setmirror	:修改BP的镜像模式.adb shell setprop persist.sys.mirror_enable 1-镜像模式, 0-空间模式
 	i 	:执行 install-apk.sh 脚本, 安装apk
 	iall	:执行安装一堆apk
 	shell	:执行 adb shell 脚本 如 input text/keyevent  ....
@@ -99,7 +101,11 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
 
 	if [ "$curNum" == "16" ]; then
    		echo "请拖入apk文件: 查看 2**12 / 2**14"      
-		read -e apk 
+		read -e apk
+		if [ -z "$apk" ]; then
+			echo "不能输入空的内容."
+			continue
+		fi
 		sh $current_file_path/check_elf_alignment.sh "$apk"
    		continue
 	fi
@@ -112,6 +118,10 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
 	if [ "$curNum" == "pilot" ]; then
 		echo "请拖入pilot_file后 回车"
    		read -e pilot_file
+		if [ -z "$pilot_file" ]; then
+			echo "不能输入空的内容."
+			continue
+		fi
 		chmod +x autoTest
 		autoTest -pilot  $pilot_file
    		continue
@@ -120,6 +130,10 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
 	if [ "$curNum" == "soc" ]; then
 		echo "请拖入soc_file后 回车"
    		read -e soc_file
+		if [ -z "$soc_file" ]; then
+			echo "不能输入空的内容."
+			continue
+		fi
 		chmod +x autoTest
 		autoTest -soc  $soc_file
    		continue
@@ -234,6 +248,25 @@ while  read -e -p "查看说明输入0,请输入:" curNum ; do
    		continue
 	fi	
 
+	if [ "$curNum" == "getmirror" ]; then
+		echo "1-镜像模式  0-空间模式 " 
+		echo  "当前模式: getmirror  -->$(adb -s "$connect_device" shell getprop persist.sys.mirror_enable )" 
+   		echo
+   		continue
+	fi	
+	if [ "$curNum" == "setmirror" ]; then
+		echo "1-镜像模式  0-空间模式 "
+		echo  "当前模式: --> $(adb -s "$connect_device" shell getprop persist.sys.mirror_enable )"       
+		read -e -p "请输入1或者0: " mirror
+		if [ "$mirror" != "0" ] && [ "$mirror" != "1" ]; then
+			echo "只能输入 1 或 0."
+			continue
+		fi
+		echo  "$(adb -s "$connect_device" shell  setprop persist.sys.mirror_enable "$mirror") 配置完成" 
+		echo  "当前模式: --> $(adb -s "$connect_device" shell getprop persist.sys.mirror_enable )" 
+   		echo
+   		continue
+	fi
 	if [ "$curNum" == "i" ]; then
    		sh $current_file_path/install-apk.sh
    		echo
@@ -285,7 +318,11 @@ EOF
 
 	if [ "$curNum" == "pid" ]; then
 		echo "请输入包名: 如 com.xreal.evapro.id.mainland "      
-		read -e pkg_name 
+		read -e pkg_name
+		if [ -z "$pkg_name" ]; then
+			echo "不能输入空的内容.\n"
+			continue
+		fi
 		adb -s $connect_device shell ps | grep $pkg_name
    		# PIDS=$(adb -s $connect_device shell ps | grep $pkg_name | awk '{print $2}')
 		# echo "PIDs for com.example.myapp: $PIDS"
@@ -322,7 +359,10 @@ EOF
 
 	if [ "$curNum" == "sdkjson" ]; then
 		echo "请输入包名:  不输入默认 我的眼镜的包名(com.xreal.evapro.nebula) "      
-		read -e pkg_name 
+		read -e pkg_name
+		if [ -z "$pkg_name" ]; then
+			pkg_name=com.xreal.evapro.nebula
+		fi
 		adb -s $connect_device shell "mkdir /sdcard/Android/data/$pkg_name/files/"
    		adb -s $connect_device push  $current_file_path/sdk_global.json /sdcard/Android/data/$pkg_name/files/ 
    		echo
@@ -331,7 +371,10 @@ EOF
 
 	if [ "$curNum" == "sdkjsonr" ]; then
 		echo "请输入包名:  不输入默认 我的眼镜的包名(com.xreal.evapro.nebula) "      
-		read -e pkg_name 
+		read -e pkg_name
+		if [ -z "$pkg_name" ]; then
+			pkg_name=com.xreal.evapro.nebula
+		fi
 		echo "当前files下的文件:\n$(adb -s $connect_device shell ls /sdcard/Android/data/$pkg_name/files/)"
 		adb -s $connect_device shell rm /sdcard/Android/data/$pkg_name/files/sdk_global.json
 		echo "\n删除后files下的文件:\n$(adb -s $connect_device shell ls /sdcard/Android/data/$pkg_name/files/)"

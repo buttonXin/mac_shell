@@ -8,6 +8,11 @@ echo
 folder_path=$(dirname $0)
 # echo "当前文件路径：$folder_path"
 
+# Play 保护机制开关: 安装前关闭校验, 退出时自动恢复 (见 play-protect.sh)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$SCRIPT_DIR/play-protect.sh"
+pp_install_traps
+
 temp_file="/temp"
 # 原始文件的路径
 apk_list_file="$temp_file/_apk_list_content"
@@ -208,7 +213,18 @@ echo
 
 catch_ctrl_c
 
-adb -s $connect_device install -r -t -d "$install_apk"
+# 安装前临时关闭 Play 保护机制校验, 脚本退出时自动恢复(play-protect.sh)
+disable_play_protect
+
+install_output=$(adb -s "$connect_device" install -r -t -d "$install_apk" 2>&1)
+echo "$install_output"
+if ! echo "$install_output" | grep -q "Success"; then
+	echo "⚠️ 首次安装失败: $(echo "$install_output" | tail -1)"
+	disable_play_protect
+	adb -s "$connect_device" shell am force-stop com.android.vending >/dev/null 2>&1
+	install_output=$(adb -s "$connect_device" install -r -t -d "$install_apk" 2>&1)
+	echo "$install_output"
+fi
 
 # echo "$final_file_path" > _install-apk_pre_info
 # 打印集合中的内容
